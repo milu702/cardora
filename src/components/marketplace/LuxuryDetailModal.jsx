@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import InvestmentRiskEvaluator from '../ai/InvestmentRiskEvaluator';
 import { 
@@ -13,6 +14,24 @@ const LuxuryDetailModal = ({ plot, onClose, onOpenChat, onScheduleVisit, onEditP
   const [activeDetailTab, setActiveDetailTab] = useState('overview'); // 'overview' | 'docs' | 'trust' | 'agriculture' | 'owner'
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+
+  // Close on Escape key press
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  // Lock background scroll while modal is active
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, []);
 
   if (!plot) return null;
 
@@ -153,13 +172,19 @@ const LuxuryDetailModal = ({ plot, onClose, onOpenChat, onScheduleVisit, onEditP
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <div className="fixed inset-0 z-[9999] overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-[#2E7D32]/40 max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-[#2E7D32]/40 max-h-[92vh] flex flex-col my-auto"
       >
         {/* Top Header Bar */}
         <div className="bg-[#1B5E20] text-white p-4 px-6 flex items-center justify-between flex-wrap gap-3 border-b border-[#66BB6A]/30">
@@ -687,6 +712,12 @@ const LuxuryDetailModal = ({ plot, onClose, onOpenChat, onScheduleVisit, onEditP
       </motion.div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+
+  return modalContent;
 };
 
 export default LuxuryDetailModal;

@@ -1157,7 +1157,7 @@ const Dashboard = () => {
       </AnimatePresence>
 
       {/* MAIN CONTENT AREA */}
-      <main className={`relative z-10 pt-20 sm:pt-24 flex-1 ${activeTab === 'expert' ? 'px-2 sm:px-4 pb-2 sm:pb-4 space-y-0' : 'px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 space-y-6'} w-full max-w-none min-h-[calc(100vh-4rem)] overflow-x-hidden transition-all duration-300 ease-in-out ${sidebarCollapsed ? 'lg:pl-24' : 'lg:pl-64'}`}>
+      <main className={`relative pt-20 sm:pt-24 flex-1 ${activeTab === 'expert' ? 'px-2 sm:px-4 pb-2 sm:pb-4 space-y-0' : 'px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 space-y-6'} w-full max-w-none min-h-[calc(100vh-4rem)] overflow-x-hidden transition-all duration-300 ease-in-out ${sidebarCollapsed ? 'lg:pl-24' : 'lg:pl-64'}`}>
         {!isAdminUser && (activeTab === 'dashboard' || activeTab === 'overview' || !activeTab) && (
           <div className="space-y-6">
             {/* COMPACT WELCOME CARD */}

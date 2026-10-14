@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import {
-  X, Send, Phone, Video, Calendar, MapPin, Paperclip, Mic,
-  Sparkles, Globe, Check, CheckCheck, User, Bot, Volume2, RefreshCw, ShieldCheck, Clock
+  X, Send, Phone, Video, Calendar, Globe, CheckCheck, RefreshCw, Clock
 } from 'lucide-react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -53,6 +53,24 @@ const LiveCommunicationModal = ({ plot, mode = 'chat', onClose, lang }) => {
   const [currentVisitRecord, setCurrentVisitRecord] = useState(null);
   const [callRinging, setCallRinging] = useState(false);
   const [translateChat, setTranslateChat] = useState(false);
+
+  // Close on Escape key press
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  // Lock background scroll while modal is active
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, []);
 
   // Fetch existing visit request for this plot & buyer if any
   useEffect(() => {
@@ -184,42 +202,55 @@ const LiveCommunicationModal = ({ plot, mode = 'chat', onClose, lang }) => {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+  const modalContent = (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-[#2E7D32]/40 flex flex-col h-[600px]"
+        initial={{ opacity: 0, scale: 0.95, y: 15 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 15 }}
+        transition={{ duration: 0.2 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-[#2E7D32]/40 flex flex-col max-h-[88vh] h-[600px] my-auto"
       >
         {/* Header Bar */}
-        <div className="bg-[#1B5E20] text-white p-4 px-6 flex items-center justify-between border-b border-[#66BB6A]/30">
-          <div className="flex items-center gap-3">
+        <div className="bg-[#1B5E20] text-white p-3.5 sm:p-4 px-4 sm:px-6 flex items-center justify-between border-b border-[#66BB6A]/30 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <img
               src={plot?.ownerAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(plot?.owner || 'Planter')}&background=1B5E20&color=ffffff`}
               alt=""
-              className="w-10 h-10 rounded-full object-cover border-2 border-[#66BB6A]"
+              className="w-10 h-10 rounded-full object-cover border-2 border-[#66BB6A] shrink-0"
             />
-            <div>
-              <h3 className="text-sm font-black font-poppins text-white flex items-center gap-2">
-                {plot?.owner || 'Verified Planter'}
-                <span className="w-2 h-2 rounded-full bg-[#66BB6A] animate-ping" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-black font-poppins text-white flex items-center gap-2 truncate">
+                <span className="truncate">{plot?.owner || 'Verified Planter'}</span>
+                <span className="w-2 h-2 rounded-full bg-[#66BB6A] animate-ping shrink-0" />
               </h3>
-              <p className="text-[11px] text-emerald-200">{plot?.title || 'Cardamom Estate Owner'}</p>
+              <p className="text-[11px] text-emerald-200 truncate">{plot?.title || 'Cardamom Estate Owner'}</p>
             </div>
           </div>
 
           {/* Mode Switchers */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0 ml-2">
             <button
+              type="button"
               onClick={() => setActiveMode('chat')}
-              className={`p-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeMode === 'chat' ? 'bg-[#66BB6A] text-slate-950 shadow-md' : 'bg-white/10 text-white hover:bg-white/20'
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeMode === 'chat' ? 'bg-[#66BB6A] text-slate-950 shadow-md' : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               title="Chat"
             >
               Chat
             </button>
             <button
+              type="button"
               onClick={() => { setActiveMode('call'); handleInitiateCall('audio'); }}
               className={`p-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeMode === 'call' ? 'bg-[#66BB6A] text-slate-950 shadow-md' : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
@@ -228,6 +259,7 @@ const LiveCommunicationModal = ({ plot, mode = 'chat', onClose, lang }) => {
               <Phone className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => { setActiveMode('video'); handleInitiateCall('video'); }}
               className={`p-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeMode === 'video' ? 'bg-[#66BB6A] text-slate-950 shadow-md' : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
@@ -236,6 +268,7 @@ const LiveCommunicationModal = ({ plot, mode = 'chat', onClose, lang }) => {
               <Video className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setActiveMode('visit')}
               className={`p-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeMode === 'visit' ? 'bg-[#66BB6A] text-slate-950 shadow-md' : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
@@ -245,8 +278,10 @@ const LiveCommunicationModal = ({ plot, mode = 'chat', onClose, lang }) => {
             </button>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-white/20 text-white ml-2 cursor-pointer"
+              className="p-1.5 rounded-full hover:bg-white/20 text-white ml-1.5 cursor-pointer transition-colors"
+              title="Close modal"
             >
               <X className="w-5 h-5" />
             </button>
@@ -477,8 +512,14 @@ const LiveCommunicationModal = ({ plot, mode = 'chat', onClose, lang }) => {
           </div>
         )}
       </motion.div>
-    </div>
+    </motion.div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+
+  return modalContent;
 };
 
 export default LiveCommunicationModal;

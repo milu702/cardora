@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowLeft, Check, Sparkles } from 'lucide-react';
 
@@ -51,7 +52,7 @@ const FullScreenFormModal = ({
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       <div className="fixed inset-0 z-[9999] overflow-hidden flex items-center justify-center p-0 sm:p-3 md:p-5 font-sans">
         
@@ -206,6 +207,12 @@ const FullScreenFormModal = ({
       </div>
     </AnimatePresence>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+
+  return modalContent;
 };
 
 export default FullScreenFormModal;
